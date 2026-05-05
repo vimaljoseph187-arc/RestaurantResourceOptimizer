@@ -1,0 +1,475 @@
+{# templates/dashboard.html #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Resource Optimizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        
+        .stats {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stats h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+        
+        .staff-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .staff-table th, .staff-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .staff-table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .metric-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .feedback-section {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        canvas {
+            max-height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ Restaurant Resource Optimizer</h1>
+            <p>AI-powered predictions that learn from your corrections</p>
+        </div>
+        
+        <div class="card">
+            <h2>📊 Generate Predictions</h2>
+            <div class="grid-2">
+                <div>
+                    <div class="form-group">
+                        <label>Date:</label>
+                        <input type="date" id="date" value="{{ now.strftime('%Y-%m-%d') if now else '2024-12-15' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Weather Forecast:</label>
+                        <select id="weather">
+                            <option value="sunny">☀️ Sunny</option>
+                            <option value="cloudy">☁️ Cloudy</option>
+                            <option value="rain">🌧️ Rain</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Special Events:</label>
+                        <select id="special_events" multiple>
+                            <option value="holiday">Holiday</option>
+                            <option value="concert">Concert Nearby</option>
+                            <option value="sports">Sports Event</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Current Inventory (JSON format):</label>
+                        <textarea id="inventory" rows="3" placeholder='{"chicken": 3, "vegetables": 8}'></textarea>
+                    </div>
+                    <button onclick="generatePredictions()">🚀 Generate Predictions</button>
+                </div>
+                <div>
+                    <div class="stats">
+                        <h3>Learning System Status</h3>
+                        <div id="systemStats">
+                            <p>Loading analytics...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="results" style="display: none;">
+            <div class="card">
+                <h2>📈 Customer Predictions</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value" id="totalCovers">0</div>
+                        <div>Total Covers</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="peakCovers">0</div>
+                        <div>Peak Hour Covers</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="estimatedRevenue">$0</div>
+                        <div>Est. Revenue</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="estimatedProfit">$0</div>
+                        <div>Est. Profit</div>
+                    </div>
+                </div>
+                <canvas id="hourlyChart"></canvas>
+            </div>
+            
+            <div class="grid-2">
+                <div class="card">
+                    <h2>👥 Staff Schedule</h2>
+                    <div id="staffSchedule"></div>
+                </div>
+                
+                <div class="card">
+                    <h2>🛒 Ingredient Order</h2>
+                    <div id="ingredientOrder"></div>
+                </div>
+            </div>
+            
+            <div class="card feedback-section">
+                <h2>✏️ Provide Correction (Feedback Loop)</h2>
+                <p>Help the system learn: Enter actual covers to improve future predictions</p>
+                <div class="grid-2">
+                    <div>
+                        <div class="form-group">
+                            <label>Actual Covers Today:</label>
+                            <input type="number" id="actualCovers" placeholder="Enter actual number of customers">
+                        </div>
+                        <div class="form-group">
+                            <label>Notes (optional):</label>
+                            <textarea id="feedbackNotes" rows="2" placeholder="e.g., Unexpected rain, local festival, etc."></textarea>
+                        </div>
+                        <button onclick="submitFeedback()">📝 Submit Correction & Learn</button>
+                    </div>
+                    <div id="feedbackMessage"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <p>Generating predictions...</p>
+        </div>
+    </div>
+    
+    <script>
+        let currentPredictions = null;
+        let hourlyChart = null;
+        
+        // Load analytics on page load
+        loadAnalytics();
+        
+        function loadAnalytics() {
+            fetch('/analytics')
+                .then(response => response.json())
+                .then(data => {
+                    const statsHtml = `
+                        <p>📊 Corrections: ${data.total_corrections}</p>
+                        <p>🎯 Avg Error: ${data.avg_error.toFixed(1)} covers</p>
+                        <p>📈 Recent Error: ${data.recent_avg_error.toFixed(1)} covers</p>
+                        <p>🔄 Trend: ${data.trend}</p>
+                    `;
+                    document.getElementById('systemStats').innerHTML = statsHtml;
+                });
+        }
+        
+        function generatePredictions() {
+            const date = document.getElementById('date').value;
+            const weather = document.getElementById('weather').value;
+            const specialEventsSelect = document.getElementById('special_events');
+            const specialEvents = Array.from(specialEventsSelect.selectedOptions).map(opt => opt.value);
+            let inventory = {};
+            
+            try {
+                const inventoryText = document.getElementById('inventory').value;
+                if (inventoryText) {
+                    inventory = JSON.parse(inventoryText);
+                }
+            } catch(e) {
+                alert('Invalid inventory JSON format');
+                return;
+            }
+            
+            document.getElementById('loading').style.display = 'block';
+            
+            fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    date: date,
+                    weather: weather,
+                    special_events: specialEvents,
+                    inventory: inventory
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    currentPredictions = data;
+                    displayResults(data);
+                    document.getElementById('results').style.display = 'block';
+                }
+                document.getElementById('loading').style.display = 'none';
+            });
+        }
+        
+        function displayResults(data) {
+            // Update metrics
+            document.getElementById('totalCovers').textContent = data.total_covers;
+            document.getElementById('peakCovers').textContent = data.peak_covers;
+            document.getElementById('estimatedRevenue').textContent = `$${data.cost_estimate.estimated_revenue}`;
+            document.getElementById('estimatedProfit').textContent = `$${data.cost_estimate.estimated_profit}`;
+            
+            // Display hourly chart
+            const hours = Object.keys(data.hourly_covers);
+            const covers = Object.values(data.hourly_covers);
+            
+            if (hourlyChart) {
+                hourlyChart.destroy();
+            }
+            
+            const ctx = document.getElementById('hourlyChart').getContext('2d');
+            hourlyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: hours.map(h => `${h}:00`),
+                    datasets: [{
+                        label: 'Predicted Covers',
+                        data: covers,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'top' },
+                        title: { display: true, text: 'Hourly Customer Predictions' }
+                    }
+                }
+            });
+            
+            // Display staff schedule
+            let staffHtml = '<table class="staff-table"><tr><th>Role</th><th>Shift</th><th>Staff Count</th></tr>';
+            for (const [role, shifts] of Object.entries(data.staff_schedule)) {
+                for (const shift of shifts) {
+                    staffHtml += `
+                        <tr>
+                            <td>${role.replace('_', ' ').toUpperCase()}</td>
+                            <td>${shift.start}:00 - ${shift.end}:00</td>
+                            <td>${Math.round(shift.staff)}</td>
+                        </tr>
+                    `;
+                }
+            }
+            staffHtml += '</table>';
+            document.getElementById('staffSchedule').innerHTML = staffHtml;
+            
+            // Display ingredient order
+            let ingredientHtml = '<table class="staff-table"><tr><th>Ingredient</th><th>Quantity</th><th>Cost</th><th>Shelf Life</th></tr>';
+            for (const [ingredient, details] of Object.entries(data.ingredient_order)) {
+                ingredientHtml += `
+                    <tr>
+                        <td>${ingredient}</td>
+                        <td>${details.quantity} ${details.unit}</td>
+                        <td>$${details.cost.toFixed(2)}</td>
+                        <td>${details.shelf_life_days} days</td>
+                    </tr>
+                `;
+            }
+            ingredientHtml += '</table>';
+            document.getElementById('ingredientOrder').innerHTML = ingredientHtml;
+        }
+        
+        function submitFeedback() {
+            if (!currentPredictions) {
+                alert('Please generate predictions first');
+                return;
+            }
+            
+            const actualCovers = document.getElementById('actualCovers').value;
+            const notes = document.getElementById('feedbackNotes').value;
+            
+            if (!actualCovers) {
+                alert('Please enter actual covers');
+                return;
+            }
+            
+            fetch('/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    date: currentPredictions.date,
+                    predicted_covers: currentPredictions.total_covers,
+                    actual_covers: parseInt(actualCovers),
+                    weather: document.getElementById('weather').value,
+                    notes: notes
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('feedbackMessage').innerHTML = `
+                        <div class="alert alert-success">
+                            ✅ ${data.message}
+                        </div>
+                    `;
+                    loadAnalytics(); // Refresh analytics
+                    setTimeout(() => {
+                        document.getElementById('feedbackMessage').innerHTML = '';
+                    }, 3000);
+                }
+            });
+        }
+        
+        // Set default date to today
+        document.getElementById('date').valueAsDate = new Date();
+    </script>
+</body>
+</html>
